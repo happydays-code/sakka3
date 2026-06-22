@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>絵本作家スタイル診断 - 深淵の物語</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background: linear-gradient(rgba(0, 31, 63, 0.8), rgba(0, 31, 63, 0.8)),
+                        url('https://images.unsplash.com/photo-1512820790803-83ca734da794?q=80&w=2000&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+            color: #fff;
+            font-family: "游明朝", YuMincho, "Hiragino Mincho ProN", "HiraMinProN-W3", serif;
+            overflow-x: hidden;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
+            border-radius: 2rem;
+            position: relative;
+            z-index: 10;
+        }
+        .btn-gold {
+            background: linear-gradient(135deg, #bf953f 0%, #fcf6ba 50%, #b38728 100%);
+            transition: transform 0.3s ease, opacity 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            border: none;
+            color: #2c1e0f;
+            display: block;
+            text-decoration: none;
+            width: 100%;
+            text-align: center;
+            font-weight: bold;
+        }
+        .btn-gold:hover {
+            transform: translateY(-2px);
+            opacity: 0.9;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        .floating { animation: float 4s ease-in-out infinite; }
+        
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+        .star {
+            position: fixed;
+            color: #f4d03f;
+            animation: twinkle 3s infinite ease-in-out;
+            z-index: 1;
+            pointer-events: none;
+        }
+        .result-box {
+            background: rgba(255, 255, 255, 0.03);
+            border-left: 4px solid #bf953f;
+            padding: 1rem;
+            margin: 1rem 0;
+            text-align: left;
+        }
+        .summary-box {
+            font-style: italic;
+            border-bottom: 1px solid #bf953f;
+            padding-bottom: 0.5rem;
+            color: #f4d03f;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4 md:p-8">
+
+    <div class="star" style="top: 10%; left: 10%; font-size: 2rem;">★</div>
+    <div class="star" style="top: 20%; right: 15%; font-size: 1.5rem; animation-delay: 1s;">★</div>
+    <div class="star" style="bottom: 15%; left: 20%; font-size: 2.5rem; animation-delay: 2s;">★</div>
+    <div class="star" style="bottom: 25%; right: 10%; font-size: 1.2rem; animation-delay: 0.5s;">★</div>
+    <div class="star" style="top: 40%; left: 5%; font-size: 1.8rem; animation-delay: 1.5s;">★</div>
+
+    <div id="app" class="container max-w-xl glass-card p-8 md:p-12">
+        <div id="quiz-area">
+            <h1 class="text-2xl md:text-3xl font-light mb-8 tracking-widest text-[#f4d03f]">内なる物語を見つける旅</h1>
+            <div id="question-num" class="text-white/60 text-sm mb-4 tracking-widest"></div>
+            <p id="question-text" class="text-xl md:text-2xl mb-8 leading-relaxed"></p>
+            <div id="options" class="flex flex-col gap-4"></div>
+        </div>
+
+        <div id="result-area" class="hidden text-center">
+            <h2 id="result-title" class="text-2xl md:text-3xl text-[#f4d03f] mb-6 font-bold"></h2>
+            <div id="result-content" class="text-left text-white/90"></div>
+            
+            <div id="cta-button-container" class="mt-8"></div>
+
+            <div class="mt-8">
+                <button onclick="location.reload()" class="inline-block border-2 border-[#bf953f] text-[#fcf6ba] px-8 py-3 rounded-full hover:bg-[#bf953f]/20 transition-all font-bold tracking-widest">
+                    最初から診断する
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            { q: "Q1. ぽっかり空いた休日。お出かけするならどこに行きたい？", o: ["神社仏閣", "大きな公園", "美術館・カフェ", "都心スポット", "図書館"] },
+            { q: "Q2. ちょっとご褒美のランチ。一番惹かれるメニューは？", o: ["和食", "中華", "フレンチ", "スパイスグルメ", "オーガニック"] },
+            { q: "Q3. リラックスタイムの過ごし方は？", o: ["日記を書く", "おしゃべり", "好きな映像の世界へ", "思考の整理", "役立つ情報を読む"] },
+            { q: "Q4. あなたの「テーマカラー」は？", o: ["アースカラー", "オレンジ", "ラベンダー", "ネイビー", "グリーン"] },
+            { q: "Q5. 友人への相談ポジションは？", o: ["聞き役", "励ます役", "直感のアイデア出し", "整理役", "寄り添い役"] },
+            { q: "Q6. 作品を作る原動力は？", o: ["人生の整理", "日常の記録", "世界観の表現", "価値の伝達", "誰かの背中押し"] },
+            { q: "Q7. 最初に手渡したい相手は？", o: ["まずは自分で味わう", "我が子", "パートナー", "お客様", "両親"] },
+            { q: "Q8. 今のハードルは？", o: ["言語化", "時間不足", "絵心", "魅力の伝達", "コンセプト設計"] },
+            { q: "Q9. 読者に抱いてほしい気持ちは？", o: ["温かい気持ち", "安心感", "感動", "信頼", "明日への活力"] },
+            { q: "Q10. 絵本出版を一言でいうと？", o: ["人生の棚卸し", "タイムカプセル", "魔法", "ブランディング", "道標"] }
+        ];
+
+        const results = {
+            "A": { 
+                title: "【人生の語り手】型作家", 
+                intro: "あなたの人生は、すでに一冊の物語になっています。<br>過去の出来事は散らばって見えても、絵本にすれば一本の線になりますよ。<br><br>その線は、誰かの迷いをそっと照らす灯りになると確信しています。",
+                strengths: ["実体験がそのまま物語になるリアリティ", "読者の共感を強く引き出せる"],
+                weaknesses: ["話が個人的になりすぎて広がりにくい", "物語構造にすると散漫になりやすい", "自分の経験を過小評価しがち"],
+                summary: "人生は素材ではなく、すでに作品の原石。",
+                url: "https://megu-aoki.com/p/r/H4aE5Yif" 
+            },
+            "B": { 
+                title: "【愛情伝道師】型作家", 
+                intro: "その想いは、長く残る形を探しています。<br>「好き」「ありがとう」「大切だよ」<br>その言葉は、時間とともに薄れてしまう。<br><br>でも物語になれば、何度でも読まれ続ける愛になりますよ。",
+                strengths: ["人を安心させる力がある", "人間関係の中にストーリーを見出せる"],
+                weaknesses: ["優しさがアダになりやすい", "伝えたい想いが多すぎて焦点がぼやける", "良い人で終わることもある"],
+                summary: "愛情は、消えるものではなく、形を変えるものです。絵本でカタチにすることが出来ます。",
+                url: "https://megu-aoki.com/p/r/nmXzScXW" 
+            },
+            "C": { 
+                title: "【世界観クリエイター】型作家", 
+                intro: "あなたの頭の中には、まだ誰も歩いたことのない地図があります。<br>あなたの想い描くキャラクター、風景。<br>体験させるパワーを持っています。<br><br>絵本はその世界への「入口」になりますよ。",
+                strengths: ["独自性が圧倒的に強い", "ビジュアル展開と相性が良い", "ブランド化しやすい世界観を持っている"],
+                weaknesses: ["世界観が強すぎて読者置き去りになりやすい", "こだわりが強く、圧倒的な「勝ち」を求めがち"],
+                summary: "あなたの世界観は、誰かの宝物になる力を持っています。",
+                url: "https://megu-aoki.com/p/r/ri3ktVbN" 
+            },
+            "D": { 
+                title: "【ビジネスマイスター】型作家", 
+                intro: "サービスや事業は説明すれば伝わりづらい。<br>しかし絵本にすれば、「共感」が生まれます。理念が伝わる。<br>それは広告ではなく、関係性の始まりになります。",
+                strengths: ["コンセプト設計ができる", "目的意識が明確"],
+                weaknesses: ["「売る姿勢」が前に出すぎると冷たくなる", "ストーリー性より機能性に寄りがち", "感情設計が後回しになりやすい"],
+                summary: "ビジネスは数字で動きますが、記憶は物語で残ります。絵本はその間をつなぐ橋になる。",
+                url: "https://megu-aoki.com/p/r/cfvxGFZ8" 
+            },
+            "E": { 
+                title: "【教育・サポーター】型作家", 
+                intro: "教えることは、伝えることではなく、残すことです。<br>物語は、感情と一緒に残ります。",
+                strengths: ["相手目線で伝える力がある", "教育に関心が高く、学んでいる"],
+                weaknesses: ["正しさを前面に出して共感力が低い場面がある", "説明過多になりやすい", "感情表現が抑制されがち"],
+                summary: "教育とは、情報の伝達ではなく変化の設計です。絵本はその最もやわらかい実装方法です。",
+                url: "https://megu-aoki.com/p/r/Vl4HujtH" 
+            }
+        };
+
+        let currentQ = 0;
+        let scores = {A:0, B:0, C:0, D:0, E:0};
+
+        function showQuestion() {
+            if(currentQ >= quizData.length) return showResult();
+            document.getElementById('question-num').innerText = `Stage ${currentQ + 1} / 10`;
+            document.getElementById('question-text').innerText = quizData[currentQ].q;
+            const opt = document.getElementById('options');
+            opt.innerHTML = '';
+            const types = ['A', 'B', 'C', 'D', 'E'];
+            quizData[currentQ].o.forEach((txt, i) => {
+                const b = document.createElement('button');
+                b.className = 'w-full p-4 border border-white/20 rounded-full hover:bg-white/10 transition-all text-left';
+                b.innerText = txt;
+                b.onclick = () => { 
+                    scores[types[i]]++; 
+                    currentQ++; 
+                    showQuestion(); 
+                };
+                opt.appendChild(b);
+            });
+        }
+
+        function showResult() {
+            document.getElementById('quiz-area').style.display = 'none';
+            document.getElementById('result-area').style.display = 'block';
+            let maxKey = 'A';
+            let maxVal = -1;
+            for(let k in scores) {
+                if(scores[k] > maxVal) { maxVal = scores[k]; maxKey = k; }
+            }
+            const res = results[maxKey];
+            document.getElementById('result-title').innerText = res.title;
+            
+            let strengthsHtml = res.strengths.map(s => `<li class="text-sm mb-1">• ${s}</li>`).join('');
+            let weaknessesHtml = res.weaknesses.map(w => `<li class="text-sm mb-1">• ${w}</li>`).join('');
+
+            document.getElementById('result-content').innerHTML = `
+                <div class="mb-6">${res.intro}</div>
+                <div class="result-box">
+                    <h4 class="font-bold text-[#f4d03f] mb-2">あなたの強み</h4>
+                    <ul class="mb-4">${strengthsHtml}</ul>
+                    <h4 class="font-bold text-red-300/80 mb-2">あなたの弱点</h4>
+                    <ul>${weaknessesHtml}</ul>
+                </div>
+                <div class="summary-box mt-4 text-center">${res.summary}</div>
+            `;
+
+            document.getElementById('cta-button-container').innerHTML = `
+                <a href="${res.url}" class="btn-gold floating py-6 px-6 rounded-2xl flex flex-col items-center justify-center gap-2 text-lg">
+                    <span>あなたの「完全ガイド」を見る</span>
+                </a>
+            `;
+        }
+        showQuestion();
+    </script>
+</body>
+</html>
